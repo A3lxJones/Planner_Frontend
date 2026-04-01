@@ -22,13 +22,13 @@ export default function Dashboard() {
 
     if (!data) return <div className="alert alert-warning">Failed to load dashboard.</div>;
 
-    const { todayTasks, overdueTasks, weekStats, habits, monthlyGoals, todayEntry, upcomingEvents } = data;
+    const { todayTasks, overdueTasks, weekStats, monthlyGoals, upcomingEvents } = data;
 
     return (
         <div>
             {/* Stats Row */}
             <div className="row g-3 mb-4">
-                <div className="col-6 col-md-3">
+                <div className="col-6 col-md-4">
                     <div className="card widget-card p-3">
                         <div className="d-flex align-items-center gap-3">
                             <div className="bg-primary bg-opacity-10 rounded-3 p-2">
@@ -41,7 +41,7 @@ export default function Dashboard() {
                         </div>
                     </div>
                 </div>
-                <div className="col-6 col-md-3">
+                <div className="col-6 col-md-4">
                     <div className="card widget-card p-3">
                         <div className="d-flex align-items-center gap-3">
                             <div className="bg-danger bg-opacity-10 rounded-3 p-2">
@@ -54,22 +54,7 @@ export default function Dashboard() {
                         </div>
                     </div>
                 </div>
-                <div className="col-6 col-md-3">
-                    <div className="card widget-card p-3">
-                        <div className="d-flex align-items-center gap-3">
-                            <div className="bg-success bg-opacity-10 rounded-3 p-2">
-                                <i className="bi bi-check2-circle text-success fs-4"></i>
-                            </div>
-                            <div>
-                                <div className="text-muted small">Habits Done</div>
-                                <h4 className="mb-0 fw-bold">
-                                    {habits.filter((h) => h.completedToday).length}/{habits.length}
-                                </h4>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div className="col-6 col-md-3">
+                <div className="col-6 col-md-4">
                     <div className="card widget-card p-3">
                         <div className="d-flex align-items-center gap-3">
                             <div className="bg-warning bg-opacity-10 rounded-3 p-2">
@@ -133,40 +118,10 @@ export default function Dashboard() {
                             )}
                         </div>
                     </div>
-
-                    {/* Mood / Daily Entry */}
-                    <div className="card widget-card mt-4">
-                        <div className="card-header border-0 pt-3">
-                            <h6 className="mb-0 fw-semibold">
-                                <i className="bi bi-emoji-smile me-2 text-warning"></i>How are you feeling today?
-                            </h6>
-                        </div>
-                        <div className="card-body">
-                            <MoodSelector entry={todayEntry} />
-                        </div>
-                    </div>
                 </div>
 
                 {/* Right Column */}
                 <div className="col-lg-6">
-                    {/* Habits */}
-                    <div className="card widget-card">
-                        <div className="card-header border-0 pt-3">
-                            <h6 className="mb-0 fw-semibold">
-                                <i className="bi bi-check2-circle me-2 text-success"></i>Today&apos;s Habits
-                            </h6>
-                        </div>
-                        <div className="card-body pt-2">
-                            {habits.length === 0 ? (
-                                <p className="text-muted mb-0">No habits tracked yet. Add some!</p>
-                            ) : (
-                                habits.map((habit) => (
-                                    <HabitRow key={habit.id} habit={habit} />
-                                ))
-                            )}
-                        </div>
-                    </div>
-
                     {/* Upcoming Events */}
                     <div className="card widget-card mt-4">
                         <div className="card-header border-0 pt-3">
@@ -183,6 +138,11 @@ export default function Dashboard() {
                                         <li key={event.id} className="list-group-item d-flex justify-content-between px-0">
                                             <div>
                                                 <strong>{event.title}</strong>
+                                                {(event.recurrence || event.isRecurrenceInstance) && (
+                                                    <span className="badge bg-primary-subtle text-primary ms-2" style={{ fontSize: '0.65rem' }}>
+                                                        🔁
+                                                    </span>
+                                                )}
                                                 <br />
                                                 <small className="text-muted">
                                                     {new Date(event.startAt).toLocaleDateString('en-US', {
@@ -244,95 +204,4 @@ export default function Dashboard() {
 function priorityColor(priority) {
     const map = { LOW: 'secondary', MEDIUM: 'primary', HIGH: 'warning', URGENT: 'danger' };
     return map[priority] || 'secondary';
-}
-
-function MoodSelector({ entry }) {
-    const [mood, setMood] = useState(entry?.mood || null);
-    const [energy, setEnergy] = useState(entry?.energy || null);
-    const moods = ['😞', '😕', '😐', '🙂', '😄'];
-    const energyLabels = ['Exhausted', 'Low', 'Moderate', 'Good', 'Energized'];
-
-    const saveMood = async (type, value) => {
-        const today = new Date().toISOString().split('T')[0];
-        try {
-            await api.put(`/daily-entries/${today}`, { [type]: value });
-            if (type === 'mood') setMood(value);
-            if (type === 'energy') setEnergy(value);
-        } catch (err) {
-            console.error(err);
-        }
-    };
-
-    return (
-        <div>
-            <div className="mb-3">
-                <small className="text-muted d-block mb-2">Mood</small>
-                <div className="d-flex gap-2">
-                    {moods.map((emoji, i) => (
-                        <div
-                            key={i}
-                            className={`mood-btn ${mood === i + 1 ? 'selected' : ''}`}
-                            onClick={() => saveMood('mood', i + 1)}
-                        >
-                            {emoji}
-                        </div>
-                    ))}
-                </div>
-            </div>
-            <div>
-                <small className="text-muted d-block mb-2">Energy</small>
-                <div className="d-flex gap-2">
-                    {energyLabels.map((label, i) => (
-                        <button
-                            key={i}
-                            className={`btn btn-sm ${energy === i + 1 ? 'btn-primary' : 'btn-outline-secondary'}`}
-                            onClick={() => saveMood('energy', i + 1)}
-                        >
-                            {label}
-                        </button>
-                    ))}
-                </div>
-            </div>
-        </div>
-    );
-}
-
-function HabitRow({ habit }) {
-    const [completed, setCompleted] = useState(habit.completedToday);
-
-    const toggle = async () => {
-        try {
-            await api.post(`/habits/${habit.id}/log`, { completed: !completed });
-            setCompleted(!completed);
-        } catch (err) {
-            console.error(err);
-        }
-    };
-
-    return (
-        <div className="d-flex align-items-center justify-content-between py-2 border-bottom">
-            <div className="d-flex align-items-center gap-2">
-                <input
-                    type="checkbox"
-                    className="form-check-input"
-                    checked={completed}
-                    onChange={toggle}
-                />
-                <span className={completed ? 'text-muted text-decoration-line-through' : ''}>
-                    {habit.name}
-                </span>
-                {habit.category && (
-                    <span
-                        className="category-dot"
-                        style={{ backgroundColor: habit.category.color }}
-                    ></span>
-                )}
-            </div>
-            {habit.streak > 0 && (
-                <span className="badge bg-warning-subtle text-warning streak-badge">
-                    🔥 {habit.streak}
-                </span>
-            )}
-        </div>
-    );
 }

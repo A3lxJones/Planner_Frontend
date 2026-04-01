@@ -1,24 +1,14 @@
 import { useState, useEffect } from 'react';
 import {
     Chart as ChartJS,
-    CategoryScale,
-    LinearScale,
-    PointElement,
-    LineElement,
-    BarElement,
     ArcElement,
-    Title,
     Tooltip,
     Legend,
-    Filler,
 } from 'chart.js';
-import { Line, Doughnut, Bar } from 'react-chartjs-2';
+import { Doughnut } from 'react-chartjs-2';
 import api from '../services/api';
 
-ChartJS.register(
-    CategoryScale, LinearScale, PointElement, LineElement,
-    BarElement, ArcElement, Title, Tooltip, Legend, Filler
-);
+ChartJS.register(ArcElement, Tooltip, Legend);
 
 export default function Analytics() {
     const [analytics, setAnalytics] = useState(null);
@@ -43,57 +33,7 @@ export default function Analytics() {
 
     if (!analytics) return <div className="alert alert-warning">Failed to load analytics.</div>;
 
-    const { moodTrend, habitCompletionRate, taskBreakdown } = analytics;
-
-    // Mood/Energy/Focus line chart
-    const moodData = {
-        labels: moodTrend.map((d) =>
-            new Date(d.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-        ),
-        datasets: [
-            {
-                label: 'Mood',
-                data: moodTrend.map((d) => d.mood),
-                borderColor: '#f59e0b',
-                backgroundColor: 'rgba(245, 158, 11, 0.1)',
-                fill: true,
-                tension: 0.4,
-            },
-            {
-                label: 'Energy',
-                data: moodTrend.map((d) => d.energy),
-                borderColor: '#22c55e',
-                backgroundColor: 'rgba(34, 197, 94, 0.1)',
-                fill: true,
-                tension: 0.4,
-            },
-            {
-                label: 'Focus',
-                data: moodTrend.map((d) => d.focus),
-                borderColor: '#3b82f6',
-                backgroundColor: 'rgba(59, 130, 246, 0.1)',
-                fill: true,
-                tension: 0.4,
-            },
-        ],
-    };
-
-    const moodOptions = {
-        responsive: true,
-        scales: {
-            y: {
-                min: 0, max: 5, ticks: { stepSize: 1, color: '#8896ab' },
-                grid: { color: 'rgba(30, 45, 68, 0.6)' },
-            },
-            x: {
-                ticks: { color: '#8896ab' },
-                grid: { color: 'rgba(30, 45, 68, 0.6)' },
-            },
-        },
-        plugins: {
-            legend: { position: 'top', labels: { color: '#8896ab' } },
-        },
-    };
+    const { taskBreakdown } = analytics;
 
     // Task breakdown donut
     const statusColors = {
@@ -138,48 +78,8 @@ export default function Analytics() {
             </div>
 
             <div className="row g-4">
-                {/* Summary Cards */}
-                <div className="col-sm-6 col-md-4">
-                    <div className="card widget-card p-3 text-center">
-                        <div className="fs-1 fw-bold text-success">{habitCompletionRate}%</div>
-                        <div className="text-muted">Habit Completion Rate</div>
-                    </div>
-                </div>
-                <div className="col-sm-6 col-md-4">
-                    <div className="card widget-card p-3 text-center">
-                        <div className="fs-1 fw-bold text-primary">{moodTrend.length}</div>
-                        <div className="text-muted">Days Tracked</div>
-                    </div>
-                </div>
-                <div className="col-sm-12 col-md-4">
-                    <div className="card widget-card p-3 text-center">
-                        <div className="fs-1 fw-bold text-warning">
-                            {moodTrend.length > 0
-                                ? (moodTrend.reduce((s, d) => s + (d.mood || 0), 0) / moodTrend.filter((d) => d.mood).length || 0).toFixed(1)
-                                : '—'}
-                        </div>
-                        <div className="text-muted">Avg Mood</div>
-                    </div>
-                </div>
-
-                {/* Mood/Energy/Focus Trend */}
-                <div className="col-lg-8">
-                    <div className="card widget-card">
-                        <div className="card-header border-0 pt-3">
-                            <h6 className="mb-0 fw-semibold">Mood, Energy &amp; Focus Trend</h6>
-                        </div>
-                        <div className="card-body">
-                            {moodTrend.length === 0 ? (
-                                <p className="text-muted">No daily entries yet. Start tracking!</p>
-                            ) : (
-                                <Line data={moodData} options={moodOptions} />
-                            )}
-                        </div>
-                    </div>
-                </div>
-
                 {/* Task Breakdown */}
-                <div className="col-lg-4">
+                <div className="col-lg-6 mx-auto">
                     <div className="card widget-card">
                         <div className="card-header border-0 pt-3">
                             <h6 className="mb-0 fw-semibold">Task Breakdown</h6>

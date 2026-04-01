@@ -48,7 +48,7 @@ export default function MonthlyView() {
     const [events, setEvents] = useState([]);
     const [goals, setGoals] = useState([]);
     const [showModal, setShowModal] = useState(false);
-    const [newEvent, setNewEvent] = useState({ title: '', startAt: '', endAt: '', type: 'PERSONAL' });
+    const [newEvent, setNewEvent] = useState({ title: '', startAt: '', endAt: '', type: 'PERSONAL', recurrence: '' });
     const [newGoal, setNewGoal] = useState({ objective: '' });
 
     const currentMonth = `${year}-${String(month + 1).padStart(2, '0')}`;
@@ -82,15 +82,17 @@ export default function MonthlyView() {
 
     /* ── events ── */
     const openAddEvent = (dateStr) => {
-        setNewEvent({ title: '', startAt: dateStr + 'T09:00', endAt: dateStr + 'T10:00', type: 'PERSONAL' });
+        setNewEvent({ title: '', startAt: dateStr + 'T09:00', endAt: dateStr + 'T10:00', type: 'PERSONAL', recurrence: '' });
         setShowModal(true);
     };
 
     const saveEvent = async (e) => {
         e.preventDefault();
-        await api.post('/events', newEvent);
+        const payload = { ...newEvent };
+        if (!payload.recurrence) delete payload.recurrence;
+        await api.post('/events', payload);
         setShowModal(false);
-        setNewEvent({ title: '', startAt: '', endAt: '', type: 'PERSONAL' });
+        setNewEvent({ title: '', startAt: '', endAt: '', type: 'PERSONAL', recurrence: '' });
         loadData();
     };
 
@@ -176,10 +178,14 @@ export default function MonthlyView() {
                                                             key={ev.id}
                                                             className="cal-event-pill"
                                                             style={{ backgroundColor: ev.category?.color || typeColors[ev.type] || '#6366f1' }}
-                                                            onClick={(e) => { e.stopPropagation(); deleteEvent(ev.id); }}
-                                                            title={`${ev.title} — click to delete`}
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                const deleteId = ev.originalEventId || ev.id;
+                                                                deleteEvent(deleteId);
+                                                            }}
+                                                            title={`${ev.title}${ev.recurrence || ev.isRecurrenceInstance ? ' (recurring)' : ''} — click to delete`}
                                                         >
-                                                            {ev.title}
+                                                            {ev.recurrence || ev.isRecurrenceInstance ? '🔁 ' : ''}{ev.title}
                                                         </div>
                                                     ))}
                                                     {dayEvents.length > 3 && (
@@ -276,6 +282,10 @@ export default function MonthlyView() {
                         ) : (
                             <ul className="list-group list-group-flush">
                                 {events
+                                    .filter((ev, idx, arr) =>
+                                        // Deduplicate: show each original event only once in the list
+                                        !ev.isRecurrenceInstance || !arr.some((e) => e.id === ev.originalEventId)
+                                    )
                                     .sort((a, b) => new Date(a.startAt) - new Date(b.startAt))
                                     .map((ev) => (
                                         <li key={ev.id} className="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
@@ -285,6 +295,11 @@ export default function MonthlyView() {
                                                     style={{ width: 8, height: 8, backgroundColor: ev.category?.color || typeColors[ev.type] || '#6366f1' }}
                                                 ></span>
                                                 <span className="small">{ev.title}</span>
+                                                {(ev.recurrence || ev.isRecurrenceInstance) && (
+                                                    <span className="badge bg-primary-subtle text-primary ms-2" style={{ fontSize: '0.65rem' }}>
+                                                        🔁 {ev.recurrence || 'recurring'}
+                                                    </span>
+                                                )}
                                                 <br />
                                                 <small className="text-muted ms-3">
                                                     {new Date(ev.startAt).toLocaleDateString('en-US', {
@@ -295,7 +310,7 @@ export default function MonthlyView() {
                                             </div>
                                             <button
                                                 className="btn btn-sm btn-outline-danger py-0 px-1"
-                                                onClick={() => deleteEvent(ev.id)}
+                                                onClick={() => deleteEvent(ev.originalEventId || ev.id)}
                                             >
                                                 <i className="bi bi-trash"></i>
                                             </button>
@@ -350,19 +365,36 @@ export default function MonthlyView() {
                                             />
                                         </div>
                                     </div>
-                                    <div className="mb-3">
-                                        <label className="form-label">Type</label>
-                                        <select
-                                            className="form-select"
-                                            value={newEvent.type}
-                                            onChange={(e) => setNewEvent({ ...newEvent, type: e.target.value })}
-                                        >
-                                            <option value="PERSONAL">Personal</option>
-                                            <option value="APPOINTMENT">Appointment</option>
-                                            <option value="MEETING">Meeting</option>
-                                            <option value="REMINDER">Reminder</option>
-                                            <option value="DEADLINE">Deadline</option>
-                                        </select>
+                                    <div className="row g-2 mb-3">
+                                        <div className="col">
+                                            <label className="form-label">Type</label>
+                                            <select
+                                                className="form-select"
+                                                value={newEvent.type}
+                                                onChange={(e) => setNewEvent({ ...newEvent, type: e.target.value })}
+                                            >
+                                                <option value="PERSONAL">Personal</option>
+                                                <option value="APPOINTMENT">Appointment</option>
+                                                <option value="MEETING">Meeting</option>
+                                                <option value="REMINDER">Reminder</option>
+                                                <option value="DEADLINE">Deadline</option>
+                                            </select>
+                                        </div>
+                                        <div className="col">
+                                            <label className="form-label">Repeat</label>
+                                            <select
+                                                className="form-select"
+                                                value={newEvent.recurrence}
+                                                onChange={(e) => setNewEvent({ ...newEvent, recurrence: e.target.value })}
+                                            >
+                                                <option value="">No repeat</option>
+                                                <option value="DAILY">Every day</option>
+                                                <option value="WEEKDAYS">Every weekday (Mon–Fri)</option>
+                                                <option value="WEEKLY">Every week</option>
+                                                <option value="BIWEEKLY">Every 2 weeks</option>
+                                                <option value="MONTHLY">Every month</option>
+                                            </select>
+                                        </div>
                                     </div>
                                 </div>
                                 <div className="modal-footer">
